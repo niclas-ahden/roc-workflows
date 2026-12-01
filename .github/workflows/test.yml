@@ -6,7 +6,7 @@ name: Test
 # --opt=speed, except the `expect` blocks when the caller sets `test-opt`.
 #
 # This runs on every push, and it is the release gate: the only job a release
-# requires. suite.yml is the per operating system run on downloaded nightlies,
+# requires. suite.yml is the per operating system run on a downloaded Roc,
 # which release runs treat as advisory.
 
 on:
@@ -41,7 +41,7 @@ env:
   # Where these workflows find their own scripts. A reusable workflow cannot
   # see the ref it was called at, so this names it by hand: keep it equal to
   # the tag this file is released under.
-  TOOLING_REF: v3
+  TOOLING_REF: v4
 
 jobs:
   test:

@@ -129,6 +129,20 @@ jobs:
           sed "s/LATESTVERSION/${redirect}/g" "${{ inputs.landing-page }}" > ./temp_docs/index.html
           echo "Landing page redirects to ${redirect}"
 
+      # A README's badges read this through shields.io: the newest release,
+      # and the Roc its notes say it's compatible with. That's the Roc
+      # release when the line names one, or else the nightly.
+      - name: Write the README's badges
+        run: |
+          set -euo pipefail
+          release=$(jq -r '.[0].tag_name // empty' releases.json)
+          line=$(jq -r '.[0].body // ""' releases.json | tr -d '\r' | grep -m1 '^Compatible with: ' || true)
+          roc=$(printf '%s\n' "$line" | sed -n 's|.*\[Roc \([^]]*\)\](https://github.com/roc-lang/roc/.*|\1|p')
+          # shellcheck disable=SC2016  # the backticks are markdown, not a subshell
+          [ -n "$roc" ] || roc=$(printf '%s\n' "$line" | sed -n 's|.*\[`roc \(nightly-[^`]*\)`\].*|\1|p')
+          jq -n --arg release "$release" --arg roc "$roc" '{release: $release, roc: $roc}' > ./temp_docs/badges.json
+          cat ./temp_docs/badges.json
+
       - name: Add docs for the main branch
         run: |
           export ROC_DOCS_URL_ROOT="/${GITHUB_REPOSITORY#*/}/main"

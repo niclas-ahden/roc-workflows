@@ -1,0 +1,65 @@
+name: Name Roc
+
+# Point a release's "Compatible with:" line at a Roc release, a Roc nightly,
+# or both. An empty input keeps what the line names today.
+#
+# Only name a Roc version once it has actually passed the suite against that
+# release. The line is a claim made to people who will install what it names.
+#
+# The caller must give this job `permissions: contents: write`, since a called
+# workflow never holds more than the job that calls it, and also
+# `actions: write` when it sets `docs-workflow`.
+
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: Tag of the release whose notes are rewritten.
+        type: string
+        required: true
+      roc-release:
+        description: Tag of the Roc release to name in them, such as 0.1.0.
+        type: string
+        default: ''
+      nightly:
+        description: Tag of the Roc nightly to name in them.
+        type: string
+        default: ''
+      docs-workflow:
+        description: >
+          Workflow in the calling repository to run on main when the line
+          changes, such as deploy-docs.yml, so the README's badges catch up.
+        type: string
+        default: ''
+
+env:
+  # Where these workflows find their own scripts. A reusable workflow cannot
+  # see the ref it was called at, so this names it by hand: keep it equal to
+  # the tag this file is released under.
+  TOOLING_REF: v4
+
+jobs:
+  name-roc:
+    name: Name ${{ inputs.roc-release }} ${{ inputs.nightly }} in the ${{ inputs.release }} notes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: niclas-ahden/roc-workflows
+          ref: ${{ env.TOOLING_REF }}
+
+      - id: name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+          ROC_RELEASE: ${{ inputs.roc-release }}
+          NIGHTLY: ${{ inputs.nightly }}
+        run: .github/scripts/name-roc.sh "$RELEASE" "$ROC_RELEASE" "$NIGHTLY"
+
+      # A push or an edit made with GITHUB_TOKEN starts no workflow, but a
+      # dispatch does.
+      - if: inputs.docs-workflow != '' && steps.name.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCS_WORKFLOW: ${{ inputs.docs-workflow }}
+        run: gh workflow run "$DOCS_WORKFLOW" --ref main --repo "$GITHUB_REPOSITORY"

@@ -22,6 +22,11 @@ on:
       prev_sha:
         description: Short commit sha of the nightly before it, to name a commit range with.
         value: ${{ jobs.resolve.outputs.prev_sha }}
+      roc_release:
+        description: >
+          Tag of the newest Roc release, such as 0.1.0. Release candidates
+          don't count. Empty while Roc has no release.
+        value: ${{ jobs.resolve.outputs.roc_release }}
       recommended:
         description: >
           Nightly the latest release's notes recommend. Empty when there is no
@@ -39,7 +44,7 @@ env:
   # Where these workflows find their own scripts. A reusable workflow cannot
   # see the ref it was called at, so this names it by hand: keep it equal to
   # the tag this file is released under.
-  TOOLING_REF: v3
+  TOOLING_REF: v4
 
 jobs:
   resolve:
@@ -49,6 +54,7 @@ jobs:
       nightly: ${{ steps.versions.outputs.nightly }}
       sha: ${{ steps.versions.outputs.sha }}
       prev_sha: ${{ steps.versions.outputs.prev_sha }}
+      roc_release: ${{ steps.versions.outputs.roc_release }}
       recommended: ${{ steps.versions.outputs.recommended }}
       release: ${{ steps.versions.outputs.release }}
       bundle: ${{ steps.versions.outputs.bundle }}

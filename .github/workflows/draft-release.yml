@@ -6,7 +6,7 @@ name: Draft release
 #
 # The bundle and the docs are built by the flake's compiler: the same one the
 # release gate proved the package on, and the only claim the gate makes.
-# Which nightlies can consume the bundle is the advisory board's question,
+# Which Roc versions can consume the bundle is the advisory board's question,
 # answered by the suite legs that test this draft, and written into the notes
 # by the caller's `claim` job.
 #
@@ -43,7 +43,7 @@ env:
   # Where these workflows find their own scripts. A reusable workflow cannot
   # see the ref it was called at, so this names it by hand: keep it equal to
   # the tag this file is released under.
-  TOOLING_REF: v3
+  TOOLING_REF: v4
 
 jobs:
   draft:
@@ -159,7 +159,7 @@ jobs:
           set -euo pipefail
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ARCHIVE"
           # The compatibility line starts out claiming nothing. The caller's
-          # `claim` job fills it in with the newest nightly that passed the
+          # `claim` job fills it in with the Roc versions that passed the
           # advisory board, and the daily workflow keeps it moving afterwards.
           .ci/.github/scripts/release-notes.sh "$GITHUB_REF_NAME" "$url"
 
@@ -176,6 +176,6 @@ jobs:
             echo ""
             echo "Wait for the rest of this run before editing the notes or pressing Publish."
             echo "The advisory board tests this draft the way a consumer's compiler will, and"
-            echo "the job that names a nightly in the notes may still rewrite them."
+            echo "the job that names Roc in the notes may still rewrite them."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "draft ready: $draft_url"

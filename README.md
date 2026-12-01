@@ -5,11 +5,13 @@ the shared layout gets, from four short caller files:
 
 - every push checked, tested and bundled, on every operating system
 - `git push origin 0.1.0` leaving a **draft** release with the bundle, the
-  docs and the notes on it, gated only by the flake's compiler, with every
-  nightly worth asking about tested as an advisory board
+  docs and the notes on it, gated only by the flake's compiler, with the
+  newest Roc release and every nightly worth asking about tested as an
+  advisory board
 - a daily run that tests the latest published bundle against the newest Roc
-  nightly and moves the compatibility line in its release notes forward
-- a versioned docs site on GitHub Pages
+  release and nightly, and moves the compatibility line in its release notes
+  forward
+- a versioned docs site on GitHub Pages, with a `badges.json` for the README
 
 Jump to [Wiring up a package](#wiring-up-a-package) to set one up.
 
@@ -31,15 +33,16 @@ shell hands you, and a repository whose own dev shell fails should go red. It
 is also the only thing a release requires: it gates the draft, and it builds
 the bundle and the docs that ship.
 
-Everything nightly is advisory. Nix has no Windows support, and a downloaded
-nightly is what a user of the package actually has, so the suite runs on
-nightlies across every operating system to tell you which of them work. What
-it finds goes into the notes' `Compatible with:` line, never into a gate.
+Every downloaded Roc is advisory. Nix has no Windows support, and a downloaded
+Roc release or nightly is what a user of the package actually has, so the
+suite runs on those across every operating system to tell you which of them
+work. What it finds goes into the notes' `Compatible with:` line, never into a
+gate.
 
-There is no nightly pin. The nightlies a run tests are resolved fresh by
-`resolve-versions.yml`, so a nightly leg can go red on Roc's schedule rather
-than yours. That is the point: the flake pins the compiler you answer for,
-and the nightly legs report on the world.
+There is no pin on the downloaded Roc. The newest Roc release and the
+nightlies a run tests are resolved fresh by `resolve-versions.yml`, so a leg
+can go red on Roc's schedule rather than yours. That is the point: the flake
+pins the compiler you answer for, and the downloaded legs report on the world.
 
 ### The release notes
 
@@ -63,7 +66,7 @@ that tell people the wrong thing.
 ### suite.yml
 
 The per operating system matrix, called by everything that needs one. It
-installs a Roc nightly, then per `opt` and per `os`:
+installs a Roc nightly or release, then per `opt` and per `os`:
 
 1. `roc check` and `roc test` on the package
 2. every `examples/*.roc`, run the way a user runs it
@@ -81,7 +84,7 @@ serves it over `127.0.0.1`, which roc is willing to download from.
 | Input | Default | |
 | --- | --- | --- |
 | `label` | required | prefix for the job names, so a caller's legs are tellable apart |
-| `roc` | required | a nightly tag |
+| `roc` | required | a nightly or release tag, such as `0.1.0` |
 | `opts` | `["speed"]` | JSON array of backends, crossed with `os` |
 | `os` | ubuntu, macos, windows | JSON array of runner labels |
 | `ref` | the caller's ref | what to check out |
@@ -110,9 +113,9 @@ every module, and puts it on a **draft** release together with this version's
 docs and the notes a user needs. A human presses Publish.
 
 The flake's compiler is the one the release gate proved the package on, so it
-is the one that builds what ships. Which nightlies can consume the bundle is
-the advisory board's question, and the answer lands in the notes through
-name-nightly.yml.
+is the one that builds what ships. Which Roc versions can consume the bundle
+is the advisory board's question, and the answer lands in the notes through
+name-roc.yml.
 
 Drafting before the bundle has been tested is deliberate: the drafted bundle is
 the artifact the rest of the release run tests, so it has to exist first.
@@ -127,27 +130,39 @@ It outputs `artifact`, which is what a caller hands to `suite.yml`'s
 
 Resolves what a run tests, once, so every leg of it tests the same set rather
 than whatever happened to be newest when that leg started. Outputs `nightly`,
-`sha` and `prev_sha` for the newest nightly, `recommended` for the nightly the
-latest release's notes recommend, and with `release: true`, this repository's
-latest `release` and the `bundle` URL on it.
+`sha` and `prev_sha` for the newest nightly, `roc_release` for the newest Roc
+release, `recommended` for the nightly the latest release's notes recommend,
+and with `release: true`, this repository's latest `release` and the `bundle`
+URL on it.
 
-`recommended` is empty when there is no release or no recommendation, and
-empty when it repeats `nightly`, so a caller can gate its legs on
-non-emptiness and never test the same compiler twice.
+`roc_release` skips release candidates, and is empty while Roc has no
+release. `recommended` is empty when there is no release or no
+recommendation, and empty when it repeats `nightly`. Either way a caller can
+gate its legs on non-emptiness and never test the same compiler twice.
 
-### name-nightly.yml
+### name-roc.yml
 
-Points a release's `Compatible with:` line at a Roc nightly, replacing the
-line or inserting it under the "## Roc compiler version" heading when the
-notes carry none yet, as with a release published before any nightly had gone
-green. Only call it once that nightly has passed the suite against that
-release: the line is a claim made to people who will install what it names.
+Points a release's `Compatible with:` line at a Roc release (`roc-release`),
+a Roc nightly (`nightly`) or both, like this:
+
+> Compatible with: [Roc 0.1.0](https://github.com/roc-lang/roc/releases/tag/0.1.0) and [`roc nightly-2026-11-30-67e986d`](https://github.com/roc-lang/nightlies/releases/tag/nightly-2026-11-30-67e986d).
+
+An empty input keeps what the line names today, so a red leg never takes back
+what an earlier green one claimed. The line is replaced, or inserted under the
+"## Roc compiler version" heading when the notes carry none yet, as with a
+release published before any Roc had gone green. Only name a Roc once it has
+passed the suite against that release: the line is a claim made to people who
+will install what it names.
 
 The whole line is machine owned, and it anchors there rather than on the
-first nightly link in the body, because the notes are hand edited and a
-"Known issues" section may well name the nightly a bug was seen on. That is a
-statement about the past and has to survive. Needs
-`permissions: contents: write` from the calling job.
+first Roc link in the body, because the notes are hand edited and a "Known
+issues" section may well name the nightly a bug was seen on. That is a
+statement about the past and has to survive.
+
+Set `docs-workflow` (usually `deploy-docs.yml`) to redeploy the docs site when
+the line changes, so the README's Roc badge catches up. Needs
+`permissions: contents: write` from the calling job, and `actions: write` with
+`docs-workflow`.
 
 ### test.yml
 
@@ -167,6 +182,15 @@ live on its release as a `docs.tar.gz` asset, uploaded while the release was
 still a draft, not in the repository. This collects every release's asset, adds
 freshly generated docs for `main`, and writes a landing page redirecting to the
 newest release that has docs.
+
+It also writes `badges.json`, such as `{"release":"0.5.4","roc":"0.1.0"}`: the
+newest release, and the Roc its `Compatible with:` line names. That's the Roc
+release when the line has one, or else the nightly. A README shows them with
+shields.io:
+
+```markdown
+[![roc-prng](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fniclas-ahden.github.io%2Froc-prng%2Fbadges.json&query=%24.release&label=roc-prng&color=7c38f5)](https://github.com/niclas-ahden/roc-prng/releases/latest) [![Roc](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fniclas-ahden.github.io%2Froc-prng%2Fbadges.json&query=%24.roc&label=Roc&color=7c38f5)](https://www.roc-lang.org/install)
+```
 
 Downloads are cached, keyed on the docs asset ids of every release rather than
 on the release tags. Keying on tags would be wrong: a tag exists from the
@@ -211,18 +235,18 @@ jobs:
   # flake pins, which is the one the dev shell hands you: roc check, roc test,
   # the examples and a bundle sanity check.
   test:
-    uses: niclas-ahden/roc-workflows/.github/workflows/test.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/test.yml@v4
     secrets:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   resolve:
-    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v4
 
   # What the package has to prove per operating system, on the newest
   # downloaded nightly, because that is the compiler its users have.
   latest:
     needs: resolve
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: Latest nightly
@@ -231,7 +255,7 @@ jobs:
   # means we see the day one breaks, or the day one goes green.
   latest-opts:
     needs: resolve
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: Latest nightly
@@ -286,29 +310,37 @@ concurrency:
 jobs:
   # The release gate, under the same compiler that builds the bundle.
   gate:
-    uses: niclas-ahden/roc-workflows/.github/workflows/test.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/test.yml@v4
 
   resolve:
-    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v4
 
   draft:
     needs: gate
     permissions:
       contents: write
-    uses: niclas-ahden/roc-workflows/.github/workflows/draft-release.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/draft-release.yml@v4
 
   # The advisory board. The speed legs feed `claim`, the opts legs are
-  # information only, and a leg whose nightly resolves empty is skipped.
+  # information only, and a leg whose Roc resolves empty is skipped.
+  roc-release:
+    needs: resolve
+    if: needs.resolve.outputs.roc_release != ''
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
+    with:
+      roc: ${{ needs.resolve.outputs.roc_release }}
+      label: Roc release
+
   latest:
     needs: resolve
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: Latest nightly
 
   latest-opts:
     needs: resolve
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: Latest nightly
@@ -317,7 +349,7 @@ jobs:
   recommended:
     needs: resolve
     if: needs.resolve.outputs.recommended != ''
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.recommended }}
       label: Recommended nightly
@@ -325,7 +357,7 @@ jobs:
   recommended-opts:
     needs: resolve
     if: needs.resolve.outputs.recommended != ''
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.recommended }}
       label: Recommended nightly
@@ -334,9 +366,18 @@ jobs:
   # The consumer's path. roc downloads, hash checks and unbundles the drafted
   # bundle, then the suite runs against it. It catches packaging bugs, and it
   # is the half of the compatibility claim that tests what people install.
+  bundle-roc-release:
+    needs: [draft, resolve]
+    if: needs.resolve.outputs.roc_release != ''
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
+    with:
+      roc: ${{ needs.resolve.outputs.roc_release }}
+      label: Drafted bundle, Roc release
+      bundle-artifact: ${{ needs.draft.outputs.artifact }}
+
   bundle-latest:
     needs: [draft, resolve]
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: Drafted bundle, latest nightly
@@ -345,51 +386,58 @@ jobs:
   bundle-recommended:
     needs: [draft, resolve]
     if: needs.resolve.outputs.recommended != ''
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.recommended }}
       label: Drafted bundle, recommended nightly
       bundle-artifact: ${{ needs.draft.outputs.artifact }}
 
-  # The newest nightly whose speed legs went green from both angles,
-  # preferring latest. A duplicate nightly was resolved to empty, so its
-  # verdict lives in the leg above it.
+  # The Roc release, and the newest nightly, whose speed legs went green from
+  # both angles, preferring the latest nightly. A duplicate nightly was
+  # resolved to empty, so its verdict lives in the leg above it.
   choose:
-    name: Choose the nightly to claim
-    needs: [resolve, latest, recommended, bundle-latest, bundle-recommended]
+    name: Choose the Roc to claim
+    needs: [resolve, roc-release, latest, recommended, bundle-roc-release, bundle-latest, bundle-recommended]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     outputs:
+      roc_release: ${{ steps.pick.outputs.roc_release }}
       nightly: ${{ steps.pick.outputs.nightly }}
     steps:
       - id: pick
         env:
+          ROC_RELEASE: ${{ needs.resolve.outputs.roc_release }}
           LATEST: ${{ needs.resolve.outputs.nightly }}
           RECOMMENDED: ${{ needs.resolve.outputs.recommended }}
+          ROC_RELEASE_OK: ${{ needs.roc-release.result == 'success' && needs.bundle-roc-release.result == 'success' }}
           LATEST_OK: ${{ needs.latest.result == 'success' && needs.bundle-latest.result == 'success' }}
           RECOMMENDED_OK: ${{ needs.recommended.result == 'success' && needs.bundle-recommended.result == 'success' }}
         run: |
+          roc_release=
+          [ "$ROC_RELEASE_OK" != true ] || roc_release=$ROC_RELEASE
           nightly=
           if [ "$LATEST_OK" = true ]; then
             nightly=$LATEST
           elif [ "$RECOMMENDED_OK" = true ]; then
             nightly=$RECOMMENDED
           fi
+          echo "roc_release=$roc_release" >> "$GITHUB_OUTPUT"
           echo "nightly=$nightly" >> "$GITHUB_OUTPUT"
-          if [ -n "$nightly" ]; then
-            echo "claiming $nightly"
+          if [ -n "$roc_release$nightly" ]; then
+            echo "claiming ${roc_release:+Roc $roc_release }$nightly"
           else
-            echo "::warning::no nightly passed speed from both the checkout and the bundle, so the notes will claim nothing"
+            echo "::warning::no Roc passed speed from both the checkout and the bundle, so the notes will claim nothing"
           fi
 
   claim:
     needs: [draft, choose]
-    if: ${{ !cancelled() && needs.draft.result == 'success' && needs.choose.outputs.nightly != '' }}
+    if: ${{ !cancelled() && needs.draft.result == 'success' && (needs.choose.outputs.roc_release != '' || needs.choose.outputs.nightly != '') }}
     permissions:
       contents: write
-    uses: niclas-ahden/roc-workflows/.github/workflows/name-nightly.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/name-roc.yml@v4
     with:
       release: ${{ github.ref_name }}
+      roc-release: ${{ needs.choose.outputs.roc_release }}
       nightly: ${{ needs.choose.outputs.nightly }}
 ```
 
@@ -400,13 +448,15 @@ The shape of it:
    `./tests.roc`. It gates `draft` and nothing else does.
 2. `draft` bundles the package and its docs with that same compiler and
    drafts the release.
-3. The advisory board tests each distinct nightly (the newest one and the one
-   the previous release recommends) from this checkout at speed, on the other
-   backends, and from the drafted bundle the way a consumer will.
-4. `claim` writes the newest nightly that passed speed from both the checkout
-   and the bundle into the notes' `Compatible with:` line, preferring latest.
-   When none passed, the notes say nothing is verified yet, and the daily
-   workflow fills the line in on the first green morning.
+3. The advisory board tests the newest Roc release and each distinct nightly
+   (the newest one and the one the previous release recommends) from this
+   checkout at speed, on the other backends, and from the drafted bundle the
+   way a consumer will.
+4. `claim` writes the Roc release and the newest nightly that passed speed
+   from both the checkout and the bundle into the notes' `Compatible with:`
+   line, preferring the latest nightly. When none passed, the notes say
+   nothing is verified yet, and the daily workflow fills the line in on the
+   first green morning.
 
 The advisory board may be red without blocking anything. Read it, decide
 whether to publish, and throw a bad run away by deleting its draft.
@@ -414,7 +464,7 @@ whether to publish, and throw a bad run away by deleting its draft.
 ### `.github/workflows/test-nightly-roc.yml`
 
 ```yaml
-name: Test latest release on latest nightly Roc
+name: Test latest release on latest Roc
 
 on:
   schedule:
@@ -431,14 +481,14 @@ concurrency:
 
 jobs:
   resolve:
-    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v4
     with:
       release: true
 
   # The versions go in the job name, because `run-name` cannot see `needs`.
   test:
     needs: resolve
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: roc-prng ${{ needs.resolve.outputs.release }} on ${{ needs.resolve.outputs.nightly }}
@@ -447,7 +497,7 @@ jobs:
 
   advisory:
     needs: resolve
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
     with:
       roc: ${{ needs.resolve.outputs.nightly }}
       label: Advisory ${{ needs.resolve.outputs.release }} on ${{ needs.resolve.outputs.nightly }}
@@ -455,14 +505,31 @@ jobs:
       ref: ${{ needs.resolve.outputs.release }}
       bundle-url: ${{ needs.resolve.outputs.bundle }}
 
+  roc-release:
+    needs: resolve
+    if: needs.resolve.outputs.roc_release != ''
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
+    with:
+      roc: ${{ needs.resolve.outputs.roc_release }}
+      label: roc-prng ${{ needs.resolve.outputs.release }} on Roc ${{ needs.resolve.outputs.roc_release }}
+      ref: ${{ needs.resolve.outputs.release }}
+      bundle-url: ${{ needs.resolve.outputs.bundle }}
+
+  # Names whichever of the two went green, and keeps yesterday's claim for
+  # one that went red. Redeploys the docs when the line changes, for the
+  # README's Roc badge.
   recommend:
-    needs: [resolve, test]
+    needs: [resolve, test, roc-release]
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.roc-release.result == 'success') }}
     permissions:
       contents: write
-    uses: niclas-ahden/roc-workflows/.github/workflows/name-nightly.yml@v3
+      actions: write
+    uses: niclas-ahden/roc-workflows/.github/workflows/name-roc.yml@v4
     with:
       release: ${{ needs.resolve.outputs.release }}
-      nightly: ${{ needs.resolve.outputs.nightly }}
+      roc-release: ${{ needs.roc-release.result == 'success' && needs.resolve.outputs.roc_release || '' }}
+      nightly: ${{ needs.test.result == 'success' && needs.resolve.outputs.nightly || '' }}
+      docs-workflow: deploy-docs.yml
 
   name-commit-range:
     name: Name the commit range
@@ -523,7 +590,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: niclas-ahden/roc-workflows/.github/workflows/deploy-docs.yml@v3
+    uses: niclas-ahden/roc-workflows/.github/workflows/deploy-docs.yml@v4
 ```
 
 Every `permissions` block above belongs to the caller. A called workflow never
@@ -557,5 +624,8 @@ git commit -am "$new" && git tag -a "$new" -m "$new" && git push origin main "$n
 
 check-tooling-ref.yml runs on the tag push and goes red if any file names a
 different version than the tag, so a forgotten bump is caught within a minute,
-before any caller has moved. Callers move over by bumping `@v3` in their four
-files.
+before any caller has moved. Callers move over by bumping the tag in their
+four files.
+
+v4 renamed name-nightly.yml to name-roc.yml, whose `roc-release` input names a
+Roc release beside the nightly. A caller moving from v3 renames it there too.

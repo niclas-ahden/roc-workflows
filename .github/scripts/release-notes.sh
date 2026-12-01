@@ -11,10 +11,10 @@
 # neither duplicates them nor undoes an edit someone made to the draft.
 #
 # The "Compatible with:" line starts out claiming nothing. The bundle is built
-# by the flake's compiler, which is not a nightly anyone installs, so the line
-# only ever names a nightly that has passed the suite: the release run's
-# `claim` job writes the newest one that did, and name-nightly.sh moves it
-# forward as newer nightlies keep passing.
+# by the flake's compiler, which is not a Roc anyone installs, so the line
+# only ever names a Roc that has passed the suite: the release run's
+# `claim` job writes what did, and name-roc.sh moves it forward as newer
+# Roc versions keep passing.
 set -euo pipefail
 
 release=${1:?usage: release-notes.sh <release-tag> <bundle-url>}
@@ -58,7 +58,7 @@ if ! grep -q '^## Roc compiler version' "$notes"; then
     echo ""
     echo "Compatible with: nothing verified against this release yet."
     echo ""
-    echo "Roc is currently a moving target and which version you're using matters a lot. We test the latest $name release against the latest Roc nightly and update the compatibility line above every day."
+    echo "Roc is currently a moving target and which version you're using matters a lot. We test the latest $name release against the latest Roc release and the latest Roc nightly, and update the compatibility line above every day."
     echo ""
     echo "Oftentimes you'll still be able to use $name with other Roc versions than what's listed here, but if you run into any issues, please try the Roc version above."
   } >> "$notes"

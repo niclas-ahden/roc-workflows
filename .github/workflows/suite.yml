@@ -3,9 +3,9 @@ name: Suite
 # The per-operating-system test matrix for a Roc package, written once and
 # called by every workflow that needs one.
 #
-# This takes the no-Nix route (a Roc nightly downloaded from a release) because
-# Nix has no Windows support, and because a downloaded nightly is the compiler
-# a user of the package actually has. A caller picks the compiler and what to
+# This takes the no-Nix route (a downloaded Roc nightly or release) because
+# Nix has no Windows support, and because a downloaded Roc is the compiler a
+# user of the package actually has. A caller picks the compiler and what to
 # test: this checkout's package, a published bundle, or a bundle that is still
 # a draft.
 #
@@ -21,7 +21,7 @@ on:
         type: string
         required: true
       roc:
-        description: A Roc nightly tag, such as `nightly-2026-08-23-fb208ba`.
+        description: A Roc nightly or release tag, such as `nightly-2026-08-23-fb208ba` or `0.1.0`.
         type: string
         required: true
       opts:
@@ -93,7 +93,7 @@ env:
   # Where these workflows find their own scripts. A reusable workflow cannot
   # see the ref it was called at, so this names it by hand: keep it equal to
   # the tag this file is released under.
-  TOOLING_REF: v3
+  TOOLING_REF: v4
 
 jobs:
   suite:
