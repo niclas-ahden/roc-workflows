@@ -41,20 +41,15 @@ changed() {
 }
 
 notes=$(mktemp)
-trap 'rm -f "$notes" "$notes.bak"' EXIT
+trap 'rm -f "$notes" "$notes.bak" "$notes.orig"' EXIT
 gh release view "$release" --json body -q .body --repo "$GITHUB_REPOSITORY" > "$notes"
+cp "$notes" "$notes.orig"
 
 # shellcheck disable=SC2016  # the backticks are markdown, not a subshell
 current_nightly=$(sed -n '/^Compatible with: /s|.*\[`roc \(nightly-[^`]*\)`\].*|\1|p' "$notes" | head -1)
 current_release=$(sed -n '/^Compatible with: /s|.*\[Roc \([^]]*\)\](https://github.com/roc-lang/roc/.*|\1|p' "$notes" | head -1)
 roc_release=${roc_release:-$current_release}
 nightly=${nightly:-$current_nightly}
-
-if [ "$roc_release" = "$current_release" ] && [ "$nightly" = "$current_nightly" ]; then
-  echo "$release notes already name ${roc_release:+Roc $roc_release }${nightly}"
-  changed false
-  exit 0
-fi
 
 release_link="[Roc $roc_release](https://github.com/roc-lang/roc/releases/tag/$roc_release)"
 nightly_link="[\`roc $nightly\`](https://github.com/roc-lang/nightlies/releases/tag/$nightly)"
@@ -80,9 +75,17 @@ else
   exit 0
 fi
 
-# Notes written before Roc had releases say only nightlies are tested.
+# Older notes, from before Roc had releases, say only nightlies are tested
+# and open with a sentence the notes no longer carry.
 if [ -n "$roc_release" ]; then
   sed -i.bak 's|against the latest Roc nightly and update the compatibility line above every day\.|against the latest Roc release and the latest Roc nightly, and update the compatibility line above every day.|' "$notes"
+fi
+sed -i.bak "s|^Roc is currently a moving target and which version you're using matters a lot\. ||" "$notes"
+
+if cmp -s "$notes" "$notes.orig"; then
+  echo "$release notes already say: $line"
+  changed false
+  exit 0
 fi
 
 gh release edit "$release" --notes-file "$notes" --repo "$GITHUB_REPOSITORY"

@@ -58,7 +58,7 @@ if ! grep -q '^## Roc compiler version' "$notes"; then
     echo ""
     echo "Compatible with: nothing verified against this release yet."
     echo ""
-    echo "Roc is currently a moving target and which version you're using matters a lot. We test the latest $name release against the latest Roc release and the latest Roc nightly, and update the compatibility line above every day."
+    echo "We test the latest $name release against the latest Roc release and the latest Roc nightly, and update the compatibility line above every day."
     echo ""
     echo "Oftentimes you'll still be able to use $name with other Roc versions than what's listed here, but if you run into any issues, please try the Roc version above."
   } >> "$notes"
