@@ -54,6 +54,11 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v14
         with:
+          # WORKAROUND: Determinate Nix 3.25.0 adds a store database column
+          # that cache-nix-action cannot merge, so every cache restore fails
+          # (https://github.com/nix-community/cache-nix-action/issues/372).
+          # Remove this pin once a cache-nix-action release fixes it.
+          source-tag: v3.24.5
           extra-conf: |
             extra-substituters = https://niclas-ahden.cachix.org
             extra-trusted-public-keys = niclas-ahden.cachix.org-1:FdGli1vBk0cTuVJV27Tau/JvlbW+Ly3pRwFByyqdke0=
