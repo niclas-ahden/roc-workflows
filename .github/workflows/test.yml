@@ -59,11 +59,18 @@ jobs:
             extra-trusted-public-keys = niclas-ahden.cachix.org-1:FdGli1vBk0cTuVJV27Tau/JvlbW+Ly3pRwFByyqdke0=
             accept-flake-config = true
 
+      # A cache saved by another Nix version may have a store with different
+      # database columns, and merging it into this one then fails. With the
+      # version in the key, a new Nix starts from an empty cache.
+      - name: Read the Nix version
+        id: nix
+        run: echo "version=$(nix --version | grep -oE '[0-9]+(\.[0-9]+)+' | paste -sd-)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Nix store
         uses: nix-community/cache-nix-action@v7
         with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
+          primary-key: nix-${{ runner.os }}-${{ steps.nix.outputs.version }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ steps.nix.outputs.version }}-
           # Keep the saved store under GitHub's 10 GB/repo cache budget.
           gc-max-store-size-linux: 5G
           purge: true
